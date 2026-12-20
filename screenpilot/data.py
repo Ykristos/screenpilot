@@ -13,6 +13,7 @@ bbox (bounding box) is in pixels of the original image, top-left / bottom-right 
 from __future__ import annotations
 
 import json
+import os
 import random
 
 from dataclasses import asdict, dataclass
@@ -94,14 +95,17 @@ def iter_os_atlas(
     """Yields examples in a seeded random order, so islice(..., n) is a fair sample
     and only the images actually used get opened."""
     from PIL import Image  # header-only read below, so this stays cheap
- 
+
     image_dir = Path(image_dir)
+    # list the folder once: a per-record exists() is a network round trip on the volume
+    on_disk = {os.path.relpath(os.path.join(dp, f), image_dir)
+               for dp, _, files in os.walk(image_dir) for f in files}
     records = list(enumerate(json.load(open(annotation_file))))
     random.Random(seed).shuffle(records)
     for i, r in records:
-        path = (image_dir / r["img_filename"]).resolve()
-        if not path.exists():
+        if os.path.normpath(r["img_filename"]) not in on_disk:
             continue
+        path = (image_dir / r["img_filename"]).resolve()
         with Image.open(path) as im:
             w, h = im.size
         # cap elements per screenshot so one busy page can't dominate the mix
