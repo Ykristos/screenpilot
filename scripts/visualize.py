@@ -25,6 +25,7 @@ def main():
     ap.add_argument("--run", required=True)
     ap.add_argument("--data", required=True)
     ap.add_argument("--only", default=None, help="outcome to keep, e.g. wrong_element")
+    ap.add_argument("--platform", default=None, help="web / mobile / desktop")
     ap.add_argument("--n", type=int, default=30)
     args = ap.parse_args()
 
@@ -38,6 +39,8 @@ def main():
         if args.only and r["outcome"] != args.only:
             continue
         ex = examples[r["id"]]
+        if args.platform and ex.platform != args.platform:
+            continue
         img = Image.open(ex.image_path(data_path.parent)).convert("RGB")
         d = ImageDraw.Draw(img)
         d.rectangle(ex.bbox, outline="lime", width=3)
