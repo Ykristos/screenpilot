@@ -7,7 +7,7 @@ set -euo pipefail
 
 getent hosts github.com >/dev/null || { echo "DNS broken: run  echo 'nameserver 8.8.8.8' > /etc/resolv.conf"; exit 1; }
 
-for d in data raw runs; do
+for d in data raw runs ckpt; do
   mkdir -p /workspace/sp/$d
   [ -e "$d" ] || ln -s /workspace/sp/$d "$d"
 done
@@ -26,5 +26,5 @@ if [ "${1:-}" = "--deepseek" ]; then
   echo "DeepSeek env ready. Activate with: source /root/venv-ds/bin/activate"
 fi
 
-nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || echo "no GPU (fine for data steps)"
 echo "Ready. Run: source ~/.bashrc"

@@ -6,4 +6,5 @@ raw/
 runs/
 .vscode/
 wandb/
+ckpt/
 *.safetensors

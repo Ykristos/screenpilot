@@ -8,6 +8,8 @@ pixels; set coord_space accordingly.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import torch
 from PIL import Image
 from transformers import AutoModelForImageTextToText, AutoProcessor
@@ -33,7 +35,8 @@ class QwenVL(GroundingModel):
         adapter: str | None = None,
         **_,
     ):
-        self.name = model_id.split("/")[-1] + (f"+{adapter}" if adapter else "")
+        # e.g. "Qwen2.5-VL-3B-Instruct+sft-v1" for --adapter ckpt/sft-v1/best
+        self.name = model_id.split("/")[-1] + (f"+{Path(adapter).parent.name}" if adapter else "")
         self.coord_space = coord_space
         self.max_new_tokens = max_new_tokens
         self.processor = AutoProcessor.from_pretrained(model_id, max_pixels=max_pixels)
@@ -45,6 +48,14 @@ class QwenVL(GroundingModel):
 
             self.model = PeftModel.from_pretrained(self.model, adapter)
         self.model.eval()
+
+    @classmethod
+    def from_loaded(cls, model, processor, coord_space: str = "resized", max_new_tokens: int = 64):
+        """Wrap a model that's already in memory (e.g. mid-training) without reloading it."""
+        self = cls.__new__(cls)
+        self.name, self.model, self.processor = "in-training", model, processor
+        self.coord_space, self.max_new_tokens = coord_space, max_new_tokens
+        return self
 
     @torch.inference_mode()
     def predict(self, image: Image.Image, instruction: str):
