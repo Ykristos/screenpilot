@@ -36,9 +36,18 @@ from screenpilot.data import load_jsonl, write_jsonl  # noqa: E402
 
 PROMPT = (
     "The red box marks one element on this screenshot. Its label is: {label}\n"
-    "Write the instruction a user would give to get it clicked, phrased as what they want "
-    "to do, not by repeating the label. Use 2 to 8 lowercase words, like "
-    '"check hourly weather", "open account settings" or "make a donation". '
+    "Write the instruction a user would give to get this element clicked, phrased as the goal "
+    "they have, the way people ask for things. Rules:\n"
+    "- Prefer a goal verb (open, check, view, go to, sign in, search, read, play, show) over \"click\".\n"
+    "- Keep the words that make it identifiable: names, titles, numbers from the label.\n"
+    "- Only describe what is visible; do not guess hidden purposes.\n"
+    "- 2 to 8 lowercase words, no quotes.\n"
+    "Examples:\n"
+    "Weather forecast Sat High temperature 93 -> check saturday's weather\n"
+    "Sign in -> sign in to my account\n"
+    "READ MORE -> read the full article\n"
+    "Bluetooth -> open bluetooth settings\n"
+    "Yen Wang -> open yen wang's profile\n"
     "Answer with the instruction only."
 )
 DEFAULT_SOURCES = "fineweb_sub,linux_splited,macos_splited"
@@ -62,7 +71,22 @@ def clean_output(raw: str, label: str) -> str | None:
     n = len(s.split())
     if not s or n < 2 or n > 12 or "red box" in s.lower():
         return None
+    if not keeps_label_words(label, s):
+        return None  # e.g. "Yen Wang" -> "click the user profile name": no longer identifies the element
     return s
+
+
+_WORD = re.compile(r"[^\W\d_]{3,}")  # letters only, 3+ characters, any script
+
+
+def keeps_label_words(label: str, text: str) -> bool:
+    """True if the rewrite shares a word stem with the label, or the label has no usable words.
+
+    Stems are the first 4 letters, so "Disks" matches "disk" and "Gainers" matches "gainers".
+    """
+    stems = lambda t: {w[:4] for w in _WORD.findall(t.lower())}
+    label_stems = stems(label)
+    return not label_stems or bool(label_stems & stems(text))
 
 
 def main():
