@@ -14,7 +14,7 @@ done
 
 grep -q 'HF_HOME=/workspace/hf' ~/.bashrc || echo 'export HF_HOME=/workspace/hf' >> ~/.bashrc
 
-pip install -q "transformers>=4.49" accelerate peft huggingface_hub pillow pytest imagehash
+pip install -q "transformers==4.57.6" accelerate peft huggingface_hub pillow pytest imagehash
 python -m pytest -q
 if [ "${1:-}" = "--deepseek" ]; then
   # Separate Python 3.10 env: DeepSeek-VL2 pins torch==2.0.1 and transformers==4.38.2.
