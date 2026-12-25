@@ -4,21 +4,18 @@ Each image is a fake app window with labelled buttons; the instruction names
 one of them. Useful for testing the harness today and, in week 4, for
 debugging the GRPO loop on a model small enough to iterate in minutes.
 
-    python scripts/make_toy_data.py --n 200 --out data/toy
+    python scripts/data/make_toy_data.py --n 200 --out data/toy
 """
 
 from __future__ import annotations
 
 import argparse
 import random
-import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from screenpilot.data import Example, write_jsonl  # noqa: E402
+from screenpilot.data import Example, write_jsonl
 
 LABELS = ["Save", "Cancel", "Open", "Settings", "Help", "Delete", "Share", "Export", "Search", "Login"]
 COLORS = ["#4C78A8", "#F58518", "#54A24B", "#B279A2", "#E45756", "#72B7B2"]

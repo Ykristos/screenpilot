@@ -1,6 +1,6 @@
 """Drop training examples whose screenshot also appears in an eval set.
 
-    python scripts/dedup.py --train data/train_pool/all.jsonl \
+    python scripts/data/dedupe.py --train data/train_pool/all.jsonl \
         --eval data/screenspot_v2/test.jsonl --out data/train_pool/dedup.jsonl
 
 Compares perceptual hashes (pHash), which survive resizing and recompression,
@@ -13,17 +13,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 import imagehash
 import numpy as np
 from PIL import Image
 
-# Setup packaging later.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from screenpilot.data import load_jsonl, write_jsonl  # noqa: E402
+from screenpilot.data import load_jsonl, write_jsonl
 
 
 def phash(path: str) -> int:

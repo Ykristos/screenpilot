@@ -2,7 +2,7 @@
 
 This streams the top-level array one record at a time, so memory stays small. Example usage:
 
-    python scripts/filter_os_atlas.py raw/os_atlas/fineweb_3m.json raw/os_atlas/fineweb \
+    python scripts/data/filter_os_atlas.py raw/os_atlas/fineweb_3m.json raw/os_atlas/fineweb \
         raw/os_atlas/fineweb_sub.json
 """
 

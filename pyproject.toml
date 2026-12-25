@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "screenpilot"
+version = "0.1.0"
+description = "Fine-tuning Qwen2.5-VL for GUI grounding: screenshot + instruction -> click point"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "torch",
+    "transformers==4.57.6",  # newer versions need the `kernels` package, which hits HF rate limits
+    "accelerate",
+    "peft",
+    "huggingface_hub",
+    "pillow",
+    "numpy",
+]
+
+[project.optional-dependencies]
+data = ["imagehash"]  # scripts/data/dedupe.py
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["screenpilot*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120

@@ -1,9 +1,4 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from screenpilot.metrics import (  # noqa: E402
+from screenpilot.metrics import (
     CORRECT,
     NEAR_MISS,
     NO_ANSWER,
@@ -15,7 +10,7 @@ from screenpilot.metrics import (  # noqa: E402
     summarize,
     wilson_ci,
 )
-from screenpilot.parse import parse_point  # noqa: E402
+from screenpilot.parse import parse_point
 
 BOX = (100, 100, 200, 150)
 

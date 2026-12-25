@@ -1,13 +1,13 @@
 """Sample a training mix from downloaded OS-Atlas files into JSONL format.
 
-    python scripts/prepare_os_atlas.py \
+    python scripts/data/prepare_os_atlas.py \
         --source web:raw/os_atlas/seeclick_web.json:raw/os_atlas/seeclick_web_imgs \
         --source mobile:raw/os_atlas/widget_captioning.json:raw/os_atlas/widget_imgs \
         --source desktop:raw/os_atlas/windows.json:raw/os_atlas/windows_imgs \
         --per-source 7000 --out data/train_pool/all.jsonl
 
 Each --source is platform:annotation_json:image_dir. The output still needs
-scripts/dedup.py (remove ScreenSpot (test) overlap) and scripts/split.py (train/val).
+scripts/data/dedupe.py (remove ScreenSpot (test) overlap) and scripts/data/split.py (train/val).
 """
 
 from __future__ import annotations
@@ -18,10 +18,7 @@ from collections import Counter
 from itertools import islice
 from pathlib import Path
 
-# Setup packaging later.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from screenpilot.data import iter_os_atlas, write_jsonl  # noqa: E402
+from screenpilot.data import iter_os_atlas, write_jsonl
 
 
 def main():

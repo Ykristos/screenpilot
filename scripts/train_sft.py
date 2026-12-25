@@ -26,76 +26,15 @@ import argparse
 import json
 import math
 import random
-import shutil
 import sys
 import time
 from pathlib import Path
 
 import torch
-from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from screenpilot.data import Example, load_jsonl  # noqa: E402
-from screenpilot.metrics import CORRECT, classify  # noqa: E402
-from screenpilot.models.qwen_vl import PROMPT, QwenVL  # noqa: E402
-
-# LoRA on the language model's attention + MLP only; the vision tower stays frozen.
-# Its blocks reuse some of these names, hence the "not visual" lookahead.
-LORA_TARGETS = r"^(?!.*visual).*\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)$"
-
-
-def build_example(processor, ex: Example, root: Path):
-    """Tokenize one example. Returns model inputs with labels set only on the answer."""
-    image = Image.open(ex.image_path(root)).convert("RGB")
-    user = {
-        "role": "user",
-        "content": [{"type": "image"}, {"type": "text", "text": PROMPT.format(instruction=ex.instruction)}],
-    }
-    prompt = processor.apply_chat_template([user], tokenize=False, add_generation_prompt=True)
-    prompt_inputs = processor(text=[prompt], images=[image], return_tensors="pt")
-
-    # target = bbox centre, converted to the resized image the model sees
-    _, gh, gw = prompt_inputs["image_grid_thw"][0].tolist()
-    W, H = image.size
-    x1, y1, x2, y2 = ex.bbox
-    tx, ty = round((x1 + x2) / 2 * gw * 14 / W), round((y1 + y2) / 2 * gh * 14 / H)
-    answer = json.dumps({"point_2d": [tx, ty]})
-
-    full = processor.apply_chat_template(
-        [user, {"role": "assistant", "content": [{"type": "text", "text": answer}]}], tokenize=False
-    )
-    inputs = processor(text=[full], images=[image], return_tensors="pt")
-    n_prompt = prompt_inputs["input_ids"].shape[1]
-    assert torch.equal(inputs["input_ids"][0, :n_prompt], prompt_inputs["input_ids"][0]), "prompt is not a prefix"
-    labels = inputs["input_ids"].clone()
-    labels[:, :n_prompt] = -100
-    inputs["labels"] = labels
-    return inputs
-
-
-@torch.no_grad()
-def evaluate(model, processor, examples: list[Example], root: Path) -> float:
-    model.eval()
-    qwen = QwenVL.from_loaded(model, processor, max_new_tokens=32)
-    hits = 0
-    for ex in examples:
-        image = Image.open(ex.image_path(root)).convert("RGB")
-        _, point = qwen.predict(image, ex.instruction)
-        hits += classify(point, ex.bbox, image.size) == CORRECT
-    model.train()
-    return hits / max(len(examples), 1)
-
-
-def save(model, opt, sched, state: dict, path: Path):
-    """Write to a temp dir then rename, so a crash mid-save never leaves a half checkpoint."""
-    tmp = path.with_name(path.name + ".tmp")
-    shutil.rmtree(tmp, ignore_errors=True)
-    model.save_pretrained(tmp)  # adapter only, ~tens of MB
-    torch.save({"opt": opt.state_dict(), "sched": sched.state_dict()}, tmp / "trainer.pt")
-    (tmp / "state.json").write_text(json.dumps(state, indent=2))
-    shutil.rmtree(path, ignore_errors=True)
-    tmp.rename(path)
+from screenpilot.data import load_jsonl
+from screenpilot.train.common import evaluate, load_policy, load_trainer_state, save
+from screenpilot.train.sft import build_example
 
 
 def main():
@@ -117,8 +56,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
-    from peft import LoraConfig, PeftModel, get_peft_model
-    from transformers import AutoModelForImageTextToText, AutoProcessor, get_cosine_schedule_with_warmup
+    from transformers import get_cosine_schedule_with_warmup
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -129,25 +67,8 @@ def main():
     val = train if val_path == train_path else load_jsonl(val_path)  # same file = overfit check
     val = random.Random(args.seed).sample(val, min(args.val_n, len(val)))
 
-    processor = AutoProcessor.from_pretrained(args.model_id, max_pixels=args.max_pixels)
-    model = AutoModelForImageTextToText.from_pretrained(
-        args.model_id, torch_dtype=torch.bfloat16, device_map="auto"
-    )
-    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-    model.enable_input_require_grads()
-    last = out / "last"
-    if (last / "state.json").exists():
-        model = PeftModel.from_pretrained(model, last, is_trainable=True)
-        state = json.loads((last / "state.json").read_text())
-        print(f"resuming from {last} at step {state['step']}")
-    else:
-        cfg = LoraConfig(
-            r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=0.05,
-            target_modules=LORA_TARGETS, task_type="CAUSAL_LM",
-        )
-        model = get_peft_model(model, cfg)
-        state = {"step": 0, "best_acc": -1.0, "args": vars(args)}
-    model.print_trainable_parameters()
+    processor, model, state = load_policy(args.model_id, args.max_pixels, out, args.lora_r,
+                                          args.lora_alpha, 0.05, vars(args))
 
     # one fixed example order for the whole run, so a resume skips exactly what was done
     order = []
@@ -162,9 +83,7 @@ def main():
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=0.0)
     sched = get_cosine_schedule_with_warmup(opt, int(args.warmup * total_steps), total_steps)
     if state["step"]:
-        ts = torch.load(last / "trainer.pt", map_location="cpu")
-        opt.load_state_dict(ts["opt"])
-        sched.load_state_dict(ts["sched"])
+        load_trainer_state(opt, sched, out)
 
     print(f"{len(train)} train examples, {total_steps} optimizer steps of {args.grad_accum}")
     model.train()
@@ -202,7 +121,7 @@ def main():
             if acc > state["best_acc"]:
                 state["best_acc"] = acc
                 save(model, opt, sched, state, out / "best")
-            save(model, opt, sched, state, last)
+            save(model, opt, sched, state, out / "last")
 
     print(f"done. best val acc {state['best_acc']:.3f}; adapter in {out / 'best'}")
 

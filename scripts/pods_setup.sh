@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Prepare a fresh RunPod pod. Run from the repo root after cloning:
-#   bash scripts/pod_setup.sh             # Qwen / main environment
-#   bash scripts/pod_setup.sh --deepseek  # also build the DeepSeek-VL2 env (see DEEPSEEK.md)
-# Safe to re-run. /workspace (network volume) keeps data, runs and the model cache.
+#   bash scripts/pods_setup.sh             # Qwen / main environment
+#   bash scripts/pods_setup.sh --deepseek  # also build the DeepSeek-VL2 env (see DEEPSEEK.md)
+# Safe to re-run. /workspace (network volume) keeps data, runs and checkpoints. The HF model
+# cache lives on the container disk (/root/hf): on the network volume its files came back empty.
 set -euo pipefail
 
 getent hosts github.com >/dev/null || { echo "DNS broken: run  echo 'nameserver 8.8.8.8' > /etc/resolv.conf"; exit 1; }
@@ -12,9 +13,10 @@ for d in data raw runs ckpt; do
   [ -e "$d" ] || ln -s /workspace/sp/$d "$d"
 done
 
-grep -q 'HF_HOME=/workspace/hf' ~/.bashrc || echo 'export HF_HOME=/workspace/hf' >> ~/.bashrc
+sed -i '/HF_HOME=/d' ~/.bashrc && echo 'export HF_HOME=/root/hf' >> ~/.bashrc
+export HF_HOME=/root/hf
 
-pip install -q "transformers==4.57.6" accelerate peft huggingface_hub pillow pytest imagehash
+pip install -q -e ".[data,dev]"  # the screenpilot package + pinned deps, from pyproject.toml
 python -m pytest -q
 if [ "${1:-}" = "--deepseek" ]; then
   # Separate Python 3.10 env: DeepSeek-VL2 pins torch==2.0.1 and transformers==4.38.2.

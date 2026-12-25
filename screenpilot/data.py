@@ -123,3 +123,13 @@ def iter_os_atlas(
                 platform=platform,
                 element_type=el.get("data_type", "unknown"),
             )
+
+
+def split_by_image(examples: list[Example], val_frac: float, seed: int) -> tuple[list[Example], list[Example]]:
+    """Split by screenshot, so no screen is on both sides (val would leak otherwise)."""
+    images = sorted({e.image for e in examples})
+    random.Random(seed).shuffle(images)
+    val_images = set(images[: max(1, round(len(images) * val_frac))])
+    train = [e for e in examples if e.image not in val_images]
+    val = [e for e in examples if e.image in val_images]
+    return train, val

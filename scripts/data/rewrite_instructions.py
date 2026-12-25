@@ -1,9 +1,9 @@
 """Rewrite literal labels ("Donate") into intent-style instructions ("make a donation").
 
     # look at 50 rewrites first, then run everything
-    python scripts/rewrite_instructions.py --data data/train_v2/clean_train.jsonl \
+    python scripts/data/rewrite_instructions.py --data data/train_v2/clean_train.jsonl \
         --out data/train_v2/train.jsonl --limit 50
-    python scripts/rewrite_instructions.py --data data/train_v2/clean_train.jsonl \
+    python scripts/data/rewrite_instructions.py --data data/train_v2/clean_train.jsonl \
         --out data/train_v2/train.jsonl
 
 ScreenSpot asks by intent ("check hourly weather"), but OS-Atlas web and desktop
@@ -22,7 +22,6 @@ import argparse
 import json
 import random
 import re
-import sys
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -30,9 +29,7 @@ from pathlib import Path
 import torch
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from screenpilot.data import load_jsonl, write_jsonl  # noqa: E402
+from screenpilot.data import load_jsonl, write_jsonl
 
 PROMPT = (
     "The red box marks one element on this screenshot. Its label is: {label}\n"

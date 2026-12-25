@@ -13,17 +13,14 @@ from __future__ import annotations
 import argparse
 import json
 import random
-import sys
 import time
 from pathlib import Path
 
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from screenpilot.data import load_jsonl  # noqa: E402
-from screenpilot.metrics import CORRECT, classify, summarize  # noqa: E402
-from screenpilot.models import load_model  # noqa: E402
+from screenpilot.data import load_jsonl
+from screenpilot.metrics import CORRECT, classify, summarize
+from screenpilot.models import load_model
 
 
 def main():

@@ -1,14 +1,9 @@
 import json
-import sys
 from pathlib import Path
 
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-from screenpilot.data import Example, iter_os_atlas  # noqa: E402
-from split import split_by_image  # noqa: E402
+from screenpilot.data import Example, iter_os_atlas, split_by_image
 
 
 def _fake_os_atlas(tmp_path, records):

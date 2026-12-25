@@ -1,6 +1,6 @@
 """Convert a downloaded ScreenSpot-v2 release into our JSONL format.
 
-    python scripts/prepare_screenspot.py \
+    python scripts/data/prepare_screenspot.py \
         --annotations raw/ScreenSpot-v2 --images raw/ScreenSpot-v2/screenspotv2_image \
         --out data/screenspot_v2/test.jsonl
 
@@ -17,9 +17,7 @@ from pathlib import Path
 
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from screenpilot.data import iter_screenspot_v2, write_jsonl  # noqa: E402
+from screenpilot.data import iter_screenspot_v2, write_jsonl
 
 
 def main():

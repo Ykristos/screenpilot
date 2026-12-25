@@ -4,8 +4,8 @@ The RunPod network volume rejects chmod/utime, so `unzip` prints a warning for
 every file. Python's zipfile writes plain files and sets neither. It also skips
 macOS junk (__MACOSX/, ._*) and can extract a random sample instead of everything.
 
-    python scripts/extract_zip.py /root/dl/mobile_domain/rico_imgs.zip raw/os_atlas/rico
-    python scripts/extract_zip.py /root/dl/web_domain/fineweb_3m_s11.zip raw/os_atlas/fineweb --sample 8000
+    python scripts/data/extract_zip.py /root/dl/mobile_domain/rico_imgs.zip raw/os_atlas/rico
+    python scripts/data/extract_zip.py /root/dl/web_domain/fineweb_3m_s11.zip raw/os_atlas/fineweb --sample 8000
 """
 
 from __future__ import annotations

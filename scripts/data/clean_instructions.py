@@ -1,6 +1,6 @@
 """Drop training examples whose instruction is not something a person would say.
 
-    python scripts/clean_instructions.py --data data/train/train.jsonl --out data/train_v2/clean_train.jsonl
+    python scripts/data/clean_instructions.py --data data/train/train.jsonl --out data/train_v2/clean_train.jsonl
 
 OS-Atlas desktop labels come from accessibility trees, so some are internal handles
 ("<AXUIElement 0x17eb34b80> {pid=1420}"), private-use icon glyphs, filenames,
@@ -11,13 +11,10 @@ from __future__ import annotations
 
 import argparse
 import re
-import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from screenpilot.data import load_jsonl, write_jsonl  # noqa: E402
+from screenpilot.data import load_jsonl, write_jsonl
 
 _PRIVATE_USE = re.compile(r"[\ue000-\uf8ff]")
 _FILENAME = re.compile(r"\.(png|jpe?g|gif|py|txt|pdf|json|html?|csv|md|sh|zip)$", re.I)
